@@ -1,0 +1,57 @@
+# Finalizing Dashboard Sync & Hierarchical Assignment
+
+This plan details the steps to permanently connect the Kanban Project Board to the backend, correct the dashboard statistics calculation, and enforce strict hierarchical boundaries in the assignment dropdowns.
+
+## User Review Required
+
+Please review the proposed plan below. Let me know if you approve or if you have any modifications before I proceed!
+
+## Open Questions
+
+> [!NOTE]
+> If an Admin creates a Project, they can only assign it to Managers. If a Manager creates a Task within that Project, they can only assign it to Employees. Does this strict top-down structure match your expectations exactly, or should Managers also be able to assign Tasks to *themselves*? For now, I will restrict it strictly to subordinates as requested.
+
+## Proposed Changes
+
+---
+
+### Backend API & Controllers
+
+#### [MODIFY] [dashboardController.js](file:///e:/INCTURE_PROJECT/Enterprise%20Work%20Management/backend/src/controllers/dashboardController.js)
+- Fix the `totalProjects` metric to query `Project.countDocuments()` instead of counting only projects that have tasks attached to them. This ensures empty projects are counted correctly.
+
+#### [MODIFY] [taskController.js](file:///e:/INCTURE_PROJECT/Enterprise%20Work%20Management/backend/src/controllers/taskController.js)
+- Add `getTasksByProject`: Endpoint to fetch all tasks for a specific Kanban board.
+- Add `createTask`: Endpoint to create a new task and link it to a specific project.
+
+#### [MODIFY] [taskRoutes.js](file:///e:/INCTURE_PROJECT/Enterprise%20Work%20Management/backend/src/routes/taskRoutes.js)
+- Register `GET /project/:projectId` and `POST /` routes for the new controller functions.
+
+---
+
+### Frontend UI & State
+
+#### [MODIFY] [ProjectModal.jsx](file:///e:/INCTURE_PROJECT/Enterprise%20Work%20Management/frontend/src/features/projects/ProjectModal.jsx) & [TaskModal.jsx](file:///e:/INCTURE_PROJECT/Enterprise%20Work%20Management/frontend/src/features/tasks/TaskModal.jsx)
+- Apply strict hierarchical filtering to the Assignee dropdown list:
+  - If the current user is an **Admin**, only render users with the role `Manager`.
+  - If the current user is a **Manager**, only render users with the role `Employee`.
+
+#### [MODIFY] [taskSlice.js](file:///e:/INCTURE_PROJECT/Enterprise%20Work%20Management/frontend/src/store/slices/taskSlice.js)
+- Add a `createTask` Redux Thunk to send new task data to the backend API.
+
+#### [MODIFY] [ProjectBoard.jsx](file:///e:/INCTURE_PROJECT/Enterprise%20Work%20Management/frontend/src/pages/ProjectBoard.jsx)
+- **Remove** all hardcoded `mockTasks` and `Project Alpha` placeholder text.
+- **Add Project Selector:** A dropdown at the top of the screen allowing the user to select which project's board they want to view.
+- **Data Binding:** Wire the board to dispatch `fetchTasks` when a project is selected, populating the Kanban columns with live data.
+- **Task Creation:** Pass the currently selected Project ID to the Task Modal so new tasks are properly saved to the backend.
+
+## Verification Plan
+
+### Automated Tests
+- Verify `GET /api/dashboard/stats` returns the correct `totalProjects` count matching the database.
+- Verify `POST /api/tasks` creates a task linked to the correct project.
+
+### Manual Verification
+- Log in as Admin, create a project, and verify the assignee dropdown ONLY shows Managers.
+- Log in as Manager, view the Kanban board, create a task, and verify the assignee dropdown ONLY shows Employees.
+- Change task statuses on the Kanban board and verify the Dashboard metrics instantly update to reflect the new state.
