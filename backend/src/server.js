@@ -23,9 +23,13 @@ const io = socketUtils.init(server);
 app.set('io', io);
 
 // Middleware
-// Configure CORS to accept dynamic CLIENT_URL from environment
+// Configure CORS to accept both production and development URLs
+const corsOrigins = process.env.CLIENT_URL
+  ? [process.env.CLIENT_URL, 'http://localhost:5173']
+  : 'http://localhost:5173';
+
 const corsOptions = {
-  origin: process.env.CLIENT_URL || 'http://localhost:5173',
+  origin: corsOrigins,
   credentials: true,
   optionsSuccessStatus: 200
 };

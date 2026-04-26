@@ -4,10 +4,14 @@ let io;
 
 module.exports = {
   init: (server) => {
-    // Socket.io CORS configuration - accepts dynamic CLIENT_URL from environment
+    // Socket.io CORS configuration - accepts both production and development URLs
+    const corsOrigins = process.env.CLIENT_URL
+      ? [process.env.CLIENT_URL, 'http://localhost:5173']
+      : 'http://localhost:5173';
+    
     io = socketio(server, {
       cors: {
-        origin: process.env.CLIENT_URL || 'http://localhost:5173',
+        origin: corsOrigins,
         methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE'],
         credentials: true // Allow credentials for auth tokens/cookies
       },
