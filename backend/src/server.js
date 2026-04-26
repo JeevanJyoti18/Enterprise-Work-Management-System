@@ -23,7 +23,13 @@ const io = socketUtils.init(server);
 app.set('io', io);
 
 // Middleware
-app.use(cors());
+// Configure CORS to accept dynamic CLIENT_URL from environment
+const corsOptions = {
+  origin: process.env.CLIENT_URL || 'http://localhost:5173',
+  credentials: true,
+  optionsSuccessStatus: 200
+};
+app.use(cors(corsOptions));
 app.use(express.json());
 
 // Basic test route
@@ -41,16 +47,22 @@ app.use('/api/tasks', taskRoutes);
 const PORT = process.env.PORT || 5000;
 
 // Connect to MongoDB using the URI from your .env file
-mongoose.connect(process.env.MONGO_URI)
+// Render: MongoDB will retry connection automatically; server starts regardless
+mongoose.connect(process.env.MONGO_URI, {
+  retryWrites: true,
+  w: 'majority'
+})
   .then(() => {
     console.log('[MongoDB] ✓ Connected Successfully!');
   })
   .catch((error) => {
     console.error('[MongoDB] ✗ Connection Error: ', error.message);
+    console.warn('[MongoDB] ⚠ Server continuing without DB connection - requests will fail gracefully');
   });
 
 // Start the server regardless of DB connection so frontend receives actual errors
+// This allows Render to detect the app is running, even if DB is still booting
 server.listen(PORT, () => {
   console.log(`[Server] ✓ Running on http://localhost:${PORT}`);
-  console.log(`[Socket.io] ✓ WebSocket server initialized with CORS origin: http://localhost:5173`);
+  console.log(`[Socket.io] ✓ WebSocket server initialized with CORS origin: ${process.env.CLIENT_URL || 'http://localhost:5173'}`);
 });
